@@ -6,6 +6,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15
@@ -44,3 +47,11 @@ jobs:
         with:
           name: Reloc-IPA
           path: build/Reloc.ipa
+      - name: Publish IPA to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${GITHUB_RUN_NUMBER}" \
+            build/Reloc.ipa \
+            --title "Reloc IPA Build ${GITHUB_RUN_NUMBER}" \
+            --notes "Unsigned IPA for personal signing."
