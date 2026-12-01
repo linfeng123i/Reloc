@@ -1,4 +1,4 @@
-name: Build Reloc IPA
+name: Build Reloc v1.0.5 IPA
 
 on:
   push:
@@ -7,15 +7,25 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: macos-15
 
     steps:
-      - name: Checkout source
+      - name: Checkout official Reloc v1.0.5
         uses: actions/checkout@v4
+        with:
+          repository: Reukix/Reloc
+          ref: v1.0.5
+          persist-credentials: false
+
+      - name: Verify source version
+        run: |
+          echo "Building official Reloc v1.0.5"
+          git describe --tags --exact-match
+          git rev-parse HEAD
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -36,22 +46,16 @@ jobs:
       - name: Package IPA
         run: |
           mkdir -p build/Payload
-          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" -type d | head -n 1)
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos \
+            -maxdepth 1 -name "*.app" -type d -print -quit)
           test -n "$APP_PATH"
           cp -R "$APP_PATH" build/Payload/
           cd build
-          zip -qr Reloc.ipa Payload
+          zip -qr Reloc-v1.0.5.ipa Payload
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Reloc-IPA
-          path: build/Reloc.ipa
-      - name: Publish IPA to Releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "build-${GITHUB_RUN_NUMBER}" \
-            build/Reloc.ipa \
-            --title "Reloc IPA Build ${GITHUB_RUN_NUMBER}" \
-            --notes "Unsigned IPA for personal signing."
+          name: Reloc-v1.0.5-IPA
+          path: build/Reloc-v1.0.5.ipa
+          if-no-files-found: error
